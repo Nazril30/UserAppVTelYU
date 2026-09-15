@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VTelYU RVM - User App</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Additional Styling for Auth Overlay Screen */
+    .auth-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+
+    .auth-box {
+      background: white;
+      width: 100%;
+      max-width: 380px;
+      padding: 28px 24px;
+      border-radius: 20px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    .auth-box h2 {
+      color: #be123c;
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .auth-box p.subtitle {
+      color: #64748b;
+      font-size: 0.82rem;
+      margin-bottom: 20px;
+    }
+
+    .auth-input-group {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .auth-input-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .auth-input-group input:focus {
+      border-color: #e11d48;
+    }
+
+    .btn-auth {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+    }
+
+    .auth-switch {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .auth-switch span {
+      color: #e11d48;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #auth-error {
+      color: #ef4444;
+      font-size: 0.8rem;
+      margin-top: 12px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN (Muncul jika user belum terautentikasi) -->
+  <div id="auth-screen" class="auth-container">
+    <div class="auth-box">
+      <h2>VTelYU</h2>
+      <p class="subtitle">Smart Reverse Vending Machine</p>
+      
+      <!-- Form Login -->
+      <div id="login-form">
+        <div class="auth-input-group">
+          <input type="email" id="login-email" placeholder="Email Telkom University" required>
+        </div>
+        <div class="auth-input-group">
+          <input type="password" id="login-password" placeholder="Password" required>
+        </div>
+        <button class="btn-auth" onclick="handleLogin()">Masuk</button>
+        <p class="auth-switch">Belum punya akun? <span onclick="toggleAuthMode('register')">Daftar</span></p>
+      </div>
+
+      <!-- Form Register -->
+      <div id="register-form" style="display: none;">
+        <div class="auth-input-group">
+          <input type="text" id="reg-name" placeholder="Nama Lengkap" required>
+        </div>
+        <div class="auth-input-group">
+          <input type="email" id="reg-email" placeholder="Email Telkom University" required>
+        </div>
+        <div class="auth-input-group">
+          <input type="password" id="reg-password" placeholder="Password (min. 6 karakter)" required>
+        </div>
+        <button class="btn-auth" onclick="handleRegister()">Daftar Akun</button>
+        <p class="auth-switch">Sudah punya akun? <span onclick="toggleAuthMode('login')">Masuk</span></p>
+      </div>
+
+      <p id="auth-error"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER (Aplikasi Utama) -->
+  <div id="main-app" style="display: none;">
+    
+    <!-- Top Header -->
+    <div class="top-header">
+      <div class="user-info">
+        <div>
+          <p class="greeting">Selamat Datang,</p>
+          <h3 class="user-name" id="display-name">Loading...</h3>
+        </div>
+        <div class="points-badge">
+          <i class="fa-solid fa-coins"></i> <span id="display-points">0</span> Pts
+        </div>
+      </div>
+    </div>
+
+    <!-- Container Konten Utama -->
+    <div class="app-body">
+      
+      <!-- Tab 1: Beranda -->
+      <div id="tab-beranda" class="tab-content active">
+        <!-- Status RVM Card Banner -->
+        <div class="rvm-card-banner">
+          <div class="banner-title">
+            <span>FIT Telkom University</span>
+            <span class="badge-online">Online</span>
+          </div>
+          <div class="capacity-row">
+            <div class="cap-item">
+              <small>Plastik</small>
+              <strong>45%</strong>
+            </div>
+            <div class="cap-item">
+              <small>Kaleng</small>
+              <strong>20%</strong>
+            </div>
+            <div class="cap-item">
+              <small>Status Tempat</small>
+              <strong class="status-available">Tersedia</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fitur Aplikasi Grid -->
+        <h4 class="section-heading">Fitur Utama</h4>
+        <div class="features-grid">
+          <div class="feature-item" onclick="switchTab('history')">
+            <div class="icon-box"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <span>Riwayat Sampah</span>
+          </div>
+          <div class="feature-item" onclick="switchTab('notifikasi')">
+            <div class="icon-box"><i class="fa-solid fa-dumpster"></i></div>
+            <span>Cek Kapasitas</span>
+          </div>
+          <div class="feature-item" onclick="openScanner()">
+            <div class="icon-box"><i class="fa-solid fa-qrcode"></i></div>
+            <span>Scan RVM</span>
+          </div>
+          <div class="feature-item" onclick="alert('Fitur Tukar Poin segera hadir!')">
+            <div class="icon-box"><i class="fa-solid fa-gift"></i></div>
+            <span>Tukar Poin</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: History -->
+      <div id="tab-history" class="tab-content">
+        <h4 class="section-heading">History Buang Sampah</h4>
+        <div class="history-list" id="history-container">
+          <div class="history-card">
+            <div class="hist-icon"><i class="fa-solid fa-bottle-water"></i></div>
+            <div class="hist-details">
+              <strong>FIT Telkom University</strong>
+              <small>08 Sep 2026 • 14:20 WIB</small>
+              <p>2 Botol Plastik, 1 Kaleng</p>
+            </div>
+            <span class="pts-plus">+15 Pts</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Notifikasi Capacity -->
+      <div id="tab-notifikasi" class="tab-content">
+        <h4 class="section-heading">Notifikasi Kapasitas RVM</h4>
+        <div class="notif-list">
+          <div class="notif-card warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>
+              <strong>RVM Tuch Hampir Penuh!</strong>
+              <p>Kapasitas plastik telah mencapai 91%. Harap gunakan RVM FIT atau GKU.</p>
+              <small>10 menit lalu</small>
+            </div>
+          </div>
+          <div class="notif-card success">
+            <i class="fa-solid fa-circle-check"></i>
+            <div>
+              <strong>RVM FIT Kosong & Siap Digunakan</strong>
+              <p>Petugas telah mengosongkan tempat sampah RVM FIT.</p>
+              <small>1 jam lalu</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Akun / Profile -->
+      <div id="tab-akun" class="tab-content">
+        <h4 class="section-heading">Profil Saya</h4>
+        <div class="profile-card">
+          <div class="avatar"><i class="fa-solid fa-user"></i></div>
+          <h4 id="profile-name">User VTelYU</h4>
+          <p id="profile-email">user@telkomuniversity.ac.id</p>
+          <button class="btn-logout" onclick="handleLogout()">Keluar Akun</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <div class="nav-item active" onclick="switchTab('beranda', this)">
+        <i class="fa-solid fa-house"></i>
+        <span>Beranda</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('history', this)">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>History</span>
+      </div>
+      
+      <!-- Floating Center Scan Button -->
+      <div class="scan-wrapper" onclick="openScanner()">
+        <div class="scan-btn">
+          <i class="fa-solid fa-qrcode"></i>
+        </div>
+        <span>Scan</span>
+      </div>
+
+      <div class="nav-item" onclick="switchTab('notifikasi', this)">
+        <i class="fa-solid fa-bell"></i>
+        <span>Notifikasi</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('akun', this)">
+        <i class="fa-solid fa-circle-user"></i>
+        <span>Akun</span>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Firebase SDK Scripts (Version 9.22.2 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <script>
+    // Config Firebase disesuaikan dengan kredensial project vtelyu-3207b
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGM19XQWBU3QLQD8hOE2AFJxYg5AdaRNI",
+      authDomain: "vtelyu-3207b.firebaseapp.com",
+      databaseURL: "https://vtelyu-3207b-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "vtelyu-3207b",
+      storageBucket: "vtelyu-3207b.firebasestorage.app",
+      messagingSenderId: "10248841919",
+      appId: "1:10248841919:web:9acf435571a836eea2b40a",
+      measurementId: "G-1KKRKTJE28"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // Listener status login/logout
+    auth.onAuthStateChanged((user) => {
+      if (user) {
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        loadUserData(user);
+      } else {
+        document.getElementById('auth-screen').style.display = 'flex';
+        document.getElementById('main-app').style.display = 'none';
+      }
+    });
+
+    function toggleAuthMode(mode) {
+      document.getElementById('auth-error').innerText = '';
+      if (mode === 'register') {
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('register-form').style.display = 'block';
+      } else {
+        document.getElementById('login-form').style.display = 'block';
+        document.getElementById('register-form').style.display = 'none';
+      }
+    }
+
+    function handleLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-password').value.trim();
+      
+      if (!email || !pass) {
+        document.getElementById('auth-error').innerText = "Email dan password tidak boleh kosong!";
+        return;
+      }
+
+      auth.signInWithEmailAndPassword(email, pass)
+        .catch((error) => {
+          document.getElementById('auth-error').innerText = "Login Gagal: " + error.message;
+        });
+    }
+
+    function handleRegister() {
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const pass = document.getElementById('reg-password').value.trim();
+
+      if (!name || !email || !pass) {
+        document.getElementById('auth-error').innerText = "Semua field harus diisi!";
+        return;
+      }
+
+      auth.createUserWithEmailAndPassword(email, pass)
+        .then((credential) => {
+          // Menyimpan profil user awal ke node `users/{uid}` di Realtime Database
+          return db.ref('users/' + credential.user.uid).set({
+            name: name,
+            email: email,
+            points: 0
+          });
+        })
+        .catch((error) => {
+          document.getElementById('auth-error').innerText = "Registrasi Gagal: " + error.message;
+        });
+    }
+
+    function handleLogout() {
+      auth.signOut();
+    }
+
+    function loadUserData(user) {
+      db.ref('users/' + user.uid).on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          document.getElementById('display-name').innerText = data.name || "Pengguna";
+          document.getElementById('profile-name').innerText = data.name || "Pengguna";
+          document.getElementById('profile-email').innerText = user.email;
+          document.getElementById('display-points').innerText = data.points || 0;
+        }
+      });
+    }
+
+    // Switcher Tab Navigasi
+    function switchTab(tabName, element) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+      
+      document.getElementById('tab-' + tabName).classList.add('active');
+      
+      if (element) {
+        element.classList.add('active');
+      } else {
+        const navs = document.querySelectorAll('.nav-item');
+        if (tabName === 'beranda') navs[0].classList.add('active');
+        if (tabName === 'history') navs[1].classList.add('active');
+        if (tabName === 'notifikasi') navs[2].classList.add('active');
+        if (tabName === 'akun') navs[3].classList.add('active');
+      }
+    }
+
+    function openScanner() {
+      alert("Kamera Scanner QR Code RVM Aktif!");
+    }
+  </script>
+</body>
+</html>
