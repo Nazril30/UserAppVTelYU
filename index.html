@@ -7,14 +7,14 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-    /* Additional Styling for Auth Overlay Screen */
+    /* Styling Tambahan Layar Otentikasi (Login & Register) */
     .auth-container {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      background: linear-gradient(135deg, #be123c 0%, #e11d48 50%, #9f1239 100%);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -23,64 +23,97 @@
     }
 
     .auth-box {
-      background: white;
+      background: #ffffff;
       width: 100%;
-      max-width: 380px;
-      padding: 28px 24px;
-      border-radius: 20px;
-      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+      max-width: 390px;
+      padding: 32px 26px;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
       text-align: center;
+    }
+
+    .auth-brand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      background: #ffe4e6;
+      color: #be123c;
+      border-radius: 50%;
+      font-size: 1.8rem;
+      margin-bottom: 12px;
     }
 
     .auth-box h2 {
       color: #be123c;
-      font-size: 1.5rem;
+      font-size: 1.65rem;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
+      letter-spacing: -0.5px;
     }
 
     .auth-box p.subtitle {
       color: #64748b;
-      font-size: 0.82rem;
-      margin-bottom: 20px;
+      font-size: 0.85rem;
+      margin-bottom: 24px;
     }
 
     .auth-input-group {
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       text-align: left;
+      position: relative;
+    }
+
+    .auth-input-group i {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 0.95rem;
     }
 
     .auth-input-group input {
       width: 100%;
-      padding: 12px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
+      padding: 12px 14px 12px 42px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
       font-size: 0.9rem;
       outline: none;
-      transition: border-color 0.2s;
+      transition: all 0.2s ease;
+      background-color: #f8fafc;
     }
 
     .auth-input-group input:focus {
       border-color: #e11d48;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.15);
     }
 
     .btn-auth {
       width: 100%;
-      padding: 12px;
+      padding: 13px;
       background: linear-gradient(135deg, #e11d48, #be123c);
       color: white;
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
       font-weight: 700;
       font-size: 0.95rem;
       cursor: pointer;
-      margin-top: 8px;
-      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+      margin-top: 6px;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-auth:active {
+      transform: scale(0.98);
+      box-shadow: 0 2px 8px rgba(225, 29, 72, 0.3);
     }
 
     .auth-switch {
-      margin-top: 16px;
-      font-size: 0.8rem;
+      margin-top: 18px;
+      font-size: 0.82rem;
       color: #64748b;
     }
 
@@ -93,40 +126,85 @@
     #auth-error {
       color: #ef4444;
       font-size: 0.8rem;
-      margin-top: 12px;
+      margin-top: 14px;
       font-weight: 600;
+    }
+
+    /* Penyesuaian Bottom Nav 4 Item Simetris */
+    .bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: #ffffff;
+      padding: 10px 0;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+      z-index: 1000;
+    }
+
+    .bottom-nav .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.75rem;
+      color: #64748b;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .bottom-nav .nav-item i {
+      font-size: 1.25rem;
+      margin-bottom: 3px;
+    }
+
+    .bottom-nav .nav-item.active {
+      color: #e11d48;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
 
-  <!-- AUTH SCREEN (Muncul jika user belum terautentikasi) -->
+  <!-- AUTH SCREEN (Muncul jika user belum login) -->
   <div id="auth-screen" class="auth-container">
     <div class="auth-box">
-      <h2>VTelYU</h2>
-      <p class="subtitle">Smart Reverse Vending Machine</p>
+      <div class="auth-brand">
+        <i class="fa-solid fa-recycle"></i>
+      </div>
+      <h2>VTelYU RVM</h2>
+      <p class="subtitle">Smart Reverse Vending Machine System</p>
       
       <!-- Form Login -->
       <div id="login-form">
         <div class="auth-input-group">
-          <input type="email" id="login-email" placeholder="Email Telkom University" required>
+          <i class="fa-solid fa-envelope"></i>
+          <input type="email" id="login-email" placeholder="Masukan Email" required>
         </div>
         <div class="auth-input-group">
+          <i class="fa-solid fa-lock"></i>
           <input type="password" id="login-password" placeholder="Password" required>
         </div>
-        <button class="btn-auth" onclick="handleLogin()">Masuk</button>
+        <button class="btn-auth" onclick="handleLogin()">Masuk Akun</button>
         <p class="auth-switch">Belum punya akun? <span onclick="toggleAuthMode('register')">Daftar</span></p>
       </div>
 
       <!-- Form Register -->
       <div id="register-form" style="display: none;">
         <div class="auth-input-group">
+          <i class="fa-solid fa-user"></i>
           <input type="text" id="reg-name" placeholder="Nama Lengkap" required>
         </div>
         <div class="auth-input-group">
-          <input type="email" id="reg-email" placeholder="Email Telkom University" required>
+          <i class="fa-solid fa-envelope"></i>
+          <input type="email" id="reg-email" placeholder="Masukan Email" required>
         </div>
         <div class="auth-input-group">
+          <i class="fa-solid fa-lock"></i>
           <input type="password" id="reg-password" placeholder="Password (min. 6 karakter)" required>
         </div>
         <button class="btn-auth" onclick="handleRegister()">Daftar Akun</button>
@@ -137,7 +215,7 @@
     </div>
   </div>
 
-  <!-- MAIN APP CONTAINER (Aplikasi Utama) -->
+  <!-- MAIN APP CONTAINER -->
   <div id="main-app" style="display: none;">
     
     <!-- Top Header -->
@@ -162,7 +240,7 @@
         <div class="rvm-card-banner">
           <div class="banner-title">
             <span>FIT Telkom University</span>
-            <span class="badge-online">Online</span>
+            <span class="badge-online"><i class="fa-solid fa-circle text-xs"></i> Online</span>
           </div>
           <div class="capacity-row">
             <div class="cap-item">
@@ -180,7 +258,7 @@
           </div>
         </div>
 
-        <!-- Fitur Aplikasi Grid -->
+        <!-- Fitur Utama Grid -->
         <h4 class="section-heading">Fitur Utama</h4>
         <div class="features-grid">
           <div class="feature-item" onclick="switchTab('history')">
@@ -191,11 +269,11 @@
             <div class="icon-box"><i class="fa-solid fa-dumpster"></i></div>
             <span>Cek Kapasitas</span>
           </div>
-          <div class="feature-item" onclick="openScanner()">
-            <div class="icon-box"><i class="fa-solid fa-qrcode"></i></div>
-            <span>Scan RVM</span>
+          <div class="feature-item" onclick="alert('Petunjuk Penggunaan RVM:\n1. Klik masukan sampah.\n2. Masukkan botol/kaleng ke slot RVM.\n3. Poin otomatis masuk ke akun Anda.')">
+            <div class="icon-box"><i class="fa-solid fa-circle-info"></i></div>
+            <span>Petunjuk RVM</span>
           </div>
-          <div class="feature-item" onclick="alert('Fitur Tukar Poin segera hadir!')">
+          <div class="feature-item" onclick="alert('Fitur Penukaran Point Reward segera hadir!')">
             <div class="icon-box"><i class="fa-solid fa-gift"></i></div>
             <span>Tukar Poin</span>
           </div>
@@ -225,7 +303,7 @@
           <div class="notif-card warning">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <div>
-              <strong>RVM Tuch Hampir Penuh!</strong>
+              <strong>RVM Tuch Penuh!</strong>
               <p>Kapasitas plastik telah mencapai 91%. Harap gunakan RVM FIT atau GKU.</p>
               <small>10 menit lalu</small>
             </div>
@@ -254,7 +332,7 @@
 
     </div>
 
-    <!-- Bottom Navigation Bar -->
+    <!-- Bottom Navigation Bar (Simetris 4 Menu) -->
     <nav class="bottom-nav">
       <div class="nav-item active" onclick="switchTab('beranda', this)">
         <i class="fa-solid fa-house"></i>
@@ -264,15 +342,6 @@
         <i class="fa-solid fa-clock-rotate-left"></i>
         <span>History</span>
       </div>
-      
-      <!-- Floating Center Scan Button -->
-      <div class="scan-wrapper" onclick="openScanner()">
-        <div class="scan-btn">
-          <i class="fa-solid fa-qrcode"></i>
-        </div>
-        <span>Scan</span>
-      </div>
-
       <div class="nav-item" onclick="switchTab('notifikasi', this)">
         <i class="fa-solid fa-bell"></i>
         <span>Notifikasi</span>
@@ -290,7 +359,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 
   <script>
-    // Config Firebase disesuaikan dengan kredensial project vtelyu-3207b
+    // Config Firebase disesuaikan dengan project vtelyu-3207b
     const firebaseConfig = {
       apiKey: "AIzaSyBGM19XQWBU3QLQD8hOE2AFJxYg5AdaRNI",
       authDomain: "vtelyu-3207b.firebaseapp.com",
@@ -302,16 +371,25 @@
       measurementId: "G-1KKRKTJE28"
     };
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
+    // Gunakan instance terpisah bernama "UserApp"
+    const userApp = firebase.apps.find(a => a.name === "UserApp") || firebase.initializeApp(firebaseConfig, "UserApp");
+    const auth = userApp.auth();
+    const db = userApp.database();
 
-    const auth = firebase.auth();
-    const db = firebase.database();
+    // Daftar email Admin yang dilarang masuk otomatis ke Dashboard User
+    const ADMIN_EMAILS = ["admin@fit.com"];
 
     // Listener status login/logout
     auth.onAuthStateChanged((user) => {
       if (user) {
+        if (ADMIN_EMAILS.includes(user.email)) {
+          document.getElementById('auth-screen').style.display = 'flex';
+          document.getElementById('main-app').style.display = 'none';
+          document.getElementById('auth-error').innerText = "Sesi Admin terdeteksi. Silakan login menggunakan akun User.";
+          return;
+        }
+
+        document.getElementById('auth-error').innerText = '';
         document.getElementById('auth-screen').style.display = 'none';
         document.getElementById('main-app').style.display = 'block';
         loadUserData(user);
@@ -341,6 +419,11 @@
         return;
       }
 
+      if (ADMIN_EMAILS.includes(email)) {
+        document.getElementById('auth-error').innerText = "Akun Admin tidak dapat login di halaman User!";
+        return;
+      }
+
       auth.signInWithEmailAndPassword(email, pass)
         .catch((error) => {
           document.getElementById('auth-error').innerText = "Login Gagal: " + error.message;
@@ -357,9 +440,13 @@
         return;
       }
 
+      if (ADMIN_EMAILS.includes(email)) {
+        document.getElementById('auth-error').innerText = "Email ini terdaftar sebagai Admin dan tidak dapat digunakan untuk akun User.";
+        return;
+      }
+
       auth.createUserWithEmailAndPassword(email, pass)
         .then((credential) => {
-          // Menyimpan profil user awal ke node `users/{uid}` di Realtime Database
           return db.ref('users/' + credential.user.uid).set({
             name: name,
             email: email,
@@ -403,10 +490,6 @@
         if (tabName === 'notifikasi') navs[2].classList.add('active');
         if (tabName === 'akun') navs[3].classList.add('active');
       }
-    }
-
-    function openScanner() {
-      alert("Kamera Scanner QR Code RVM Aktif!");
     }
   </script>
 </body>
