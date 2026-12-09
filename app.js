@@ -52,9 +52,9 @@ $('#btn-guide').onclick = () => openInfo(
   "Langkah menyetor botol plastik dan kaleng di unit RVM.",
   [
     "Pastikan botol plastik atau kaleng minuman dalam keadaan kosong.",
-    "Pindai kode QR pada layar mesin RVM menggunakan ponsel untuk mengakses akun Anda.",
-    "Masukkan botol atau kaleng satu per satu ke lubang sensor RVM.",
-    "Periksa penambahan poin pada halaman Beranda setelah selesai."
+    "Masukkan botol plastik atau kaleng satu per satu ke lubang sensor RVM.",
+    "Tunggu 15 detik setelah sampah terakhir dimasukkan hingga layar mesin memunculkan 4-digit kode klaim.",
+    "Ketik 4-digit kode tersebut pada kotak Klaim Poin di halaman Beranda untuk menambah saldo poin Anda."
   ]
 );
 
@@ -88,6 +88,53 @@ function getInitials(name) {
   return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+function formatHistoryDate(ts) {
+  if (!ts) return "Baru saja";
+  const d = new Date(Number(ts));
+  const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const day = String(d.getDate()).padStart(2, "0");
+  const mon = months[d.getMonth()];
+  const yr = d.getFullYear();
+  const hr = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${day} ${mon} ${yr} · ${hr}.${min} WIB`;
+}
+
+function renderUserHistory(historyObj) {
+  const latestEl = $('#latest-deposit-list');
+  const fullEl = $('#full-history-list');
+
+  if (!historyObj || Object.keys(historyObj).length === 0) {
+    latestEl.innerHTML = '<li><div class="b"><b>Belum ada setoran</b><small>Masukkan kode 4-digit setelah menyetor sampah di RVM.</small></div></li>';
+    fullEl.innerHTML = '<li><div class="b"><b>Belum ada riwayat setoran</b><small>Riwayat transaksi klaim poin Anda akan tampil di sini.</small></div></li>';
+    return;
+  }
+
+  const items = Object.values(historyObj).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+  const buildItemHTML = (item) => {
+    const parts = [];
+    if (item.plastic > 0) parts.push(`${item.plastic} botol plastik`);
+    if (item.can > 0) parts.push(`${item.can} kaleng`);
+    const detail = parts.length > 0 ? parts.join(', ') : 'Setoran sampah RVM';
+    const unitLabel = item.mac === 'B8BB118461D8' ? 'FIT Telkom University' : (item.locationname || 'Unit RVM VTelYU');
+
+    return `
+      <li>
+        <div class="b">
+          <b>${unitLabel}</b>
+          <small class="mono">${formatHistoryDate(item.timestamp)}</small>
+          <small>${detail}</small>
+        </div>
+        <span class="pt">+${item.points || 0}</span>
+      </li>
+    `;
+  };
+
+  latestEl.innerHTML = buildItemHTML(items[0]);
+  fullEl.innerHTML = items.map(buildItemHTML).join('');
+}
+
 function showLoggedOutState(message = "") {
   $('#app-shell').hidden = true;
   $('#auth-form').reset();
@@ -118,18 +165,20 @@ auth.onAuthStateChanged(user => {
       $('#profile-email').textContent = user.email;
       $('#account-avatar').textContent = getInitials(nama);
       $('#display-points').textContent = poin;
+
+      renderUserHistory(data.history);
     });
   } else {
     showLoggedOutState();
   }
 });
 
-// Sinkronisasi realtime kapasitas unit FIT Telkom University
+// Sinkronisasi realtime kapasitas unit FIT Telkom University & Notifikasi
 db.ref('devices').on('value', snap => {
   const devices = snap.val();
   if (!devices) return;
   const list = Object.values(devices);
-  const fit = list.find(d => (d.locationname || '').toLowerCase().includes('fit')) || list[0];
+  const fit = devices['B8BB118461D8'] || list.find(d => (d.locationname || '').toLowerCase().includes('fit')) || list[0];
   if (!fit) return;
 
   const pPct = Math.max(0, Math.min(100, Math.round(Number(fit.plasticVolume ?? 45))));
@@ -147,9 +196,101 @@ db.ref('devices').on('value', snap => {
   $('#can-track').style.setProperty('--lv', cPct + '%');
 
   $('#unit-availability').textContent = (pPct >= 90 || cPct >= 90) ? 'Penuh' : 'Tersedia';
+
+  // Perbarui tab Notifikasi berdasarkan kapasitas unit realtime
+  const notifEl = $('#notif-list');
+  const notifRows = [];
+  list.forEach(dev => {
+    const name = dev.locationname || 'Unit RVM';
+    const pv = Math.round(Number(dev.plasticVolume ?? 0));
+    const cv = Math.round(Number(dev.canVolume ?? 0));
+    if (pv >= 90 || cv >= 90) {
+      notifRows.push(`<li><span class="d bad"></span><div><b>RVM ${name} penuh</b><p>Kapasitas plastik ${pv}%, kaleng ${cv}%. Silakan gunakan unit lain.</p></div><time>Aktif</time></li>`);
+    } else {
+      notifRows.push(`<li><span class="d"></span><div><b>RVM ${name} siap digunakan</b><p>Kapasitas plastik ${pv}%, kaleng ${cv}%.</p></div><time>Aktif</time></li>`);
+    }
+  });
+  if (notifRows.length > 0) notifEl.innerHTML = notifRows.join('');
 });
 
-// 5. Submit Form Masuk / Daftar
+// 5. Klaim Token 4-Digit dari Mesin RVM
+const claimForm = $('#claim-form');
+const inputClaimToken = $('#input-claim-token');
+const btnSubmitClaim = $('#btn-submit-claim');
+const claimFeedback = $('#claim-feedback');
+
+claimForm.onsubmit = async e => {
+  e.preventDefault();
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const token = inputClaimToken.value.trim();
+  claimFeedback.className = 'claim-feedback';
+
+  if (!/^\d{4}$/.test(token)) {
+    claimFeedback.classList.add('bad');
+    claimFeedback.textContent = "Masukkan 4 digit angka kode klaim yang valid.";
+    inputClaimToken.focus();
+    return;
+  }
+
+  btnSubmitClaim.disabled = true;
+  claimFeedback.textContent = "Memverifikasi kode...";
+
+  try {
+    const txnRef = db.ref(`transactions/${token}`);
+    const snap = await txnRef.once('value');
+
+    if (!snap.exists()) {
+      throw new Error("Kode tidak ditemukan. Periksa angka pada layar mesin RVM.");
+    }
+
+    const txn = snap.val();
+
+    if (txn.status !== "PENDING_CLAIM") {
+      throw new Error("Kode ini sudah pernah diklaim.");
+    }
+
+    // Validasi masa berlaku 3 menit (180.000 ms)
+    if (txn.created_at && (Date.now() - Number(txn.created_at) > 180000)) {
+      await txnRef.update({ status: "EXPIRED" });
+      throw new Error("Kode sudah kedaluwarsa (melebihi 3 menit).");
+    }
+
+    // 1. Tandai transaksi selesai diklaim
+    await txnRef.update({
+      status: "COMPLETED",
+      claimed_by: user.uid,
+      claimed_at: firebase.database.ServerValue.TIMESTAMP
+    });
+
+    // 2. Tambahkan poin secara aman ke akun user
+    await db.ref(`users/${user.uid}/points`).transaction(currentPts => {
+      return (currentPts || 0) + (Number(txn.points) || 0);
+    });
+
+    // 3. Simpan riwayat transaksi ke akun user
+    await db.ref(`users/${user.uid}/history`).push({
+      token: token,
+      mac: txn.mac || "B8BB118461D8",
+      plastic: Number(txn.plastic) || 0,
+      can: Number(txn.can) || 0,
+      points: Number(txn.points) || 0,
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+
+    claimFeedback.classList.add('ok');
+    claimFeedback.textContent = `Berhasil! +${txn.points} poin ditambahkan ke akun Anda.`;
+    inputClaimToken.value = "";
+  } catch (err) {
+    claimFeedback.classList.add('bad');
+    claimFeedback.textContent = err.message || "Gagal memproses kode klaim.";
+  } finally {
+    btnSubmitClaim.disabled = false;
+  }
+};
+
+// 6. Submit Form Masuk / Daftar
 $('#auth-form').onsubmit = async e => {
   e.preventDefault();
   $('#auth-error').textContent = '';
@@ -190,7 +331,7 @@ $('#auth-form').onsubmit = async e => {
   }
 };
 
-// 6. Keluar Akun
+// 7. Keluar Akun
 $('#logout').onclick = async () => {
   try {
     await auth.signOut();

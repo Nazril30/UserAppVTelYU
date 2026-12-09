@@ -44,6 +44,28 @@
         </div>
       </section>
 
+      <!-- Kotak Input Kode Klaim 4-Digit -->
+      <section class="card claim" aria-labelledby="claim-heading">
+        <h2 id="claim-heading">Klaim poin setor sampah</h2>
+        <p class="sec">Masukkan 4 digit kode yang tampil pada layar mesin RVM setelah selesai menyetor.</p>
+        <form id="claim-form" class="claim-form" novalidate>
+          <input
+            type="text"
+            id="input-claim-token"
+            class="mono"
+            inputmode="numeric"
+            pattern="[0-9]{4}"
+            maxlength="4"
+            placeholder="0000"
+            autocomplete="one-time-code"
+            aria-label="Kode klaim 4 digit"
+            required
+          />
+          <button type="submit" id="btn-submit-claim" class="btn primary">Klaim</button>
+        </form>
+        <p id="claim-feedback" class="claim-feedback" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="card cap">
         <div class="unit-head">
           <h2 id="unit-name">FIT Telkom University</h2>
@@ -67,8 +89,8 @@
 
       <section class="card last" aria-label="Setoran terakhir">
         <div class="unit-head"><h2>Setoran terakhir</h2><button class="link" data-go="hist">Lihat semua</button></div>
-        <ul class="list hist">
-          <li><div class="b"><b>FIT Telkom University</b><small class="mono">08 Sep 2026 · 14.20 WIB</small><small>2 botol plastik, 1 kaleng</small></div><span class="pt">+15</span></li>
+        <ul class="list hist" id="latest-deposit-list">
+          <li><div class="b"><b>Belum ada setoran</b><small>Masukkan kode 4-digit setelah menyetor sampah di RVM.</small></div></li>
         </ul>
       </section>
     </main>
@@ -77,10 +99,8 @@
     <main class="view narrow" id="v-hist" role="tabpanel" hidden>
       <header><h1>Riwayat</h1><p>Setoran sampah Anda</p></header>
       <section class="card">
-        <ul class="list hist">
-          <li><div class="b"><b>FIT Telkom University</b><small class="mono">08 Sep 2026 · 14.20 WIB</small><small>2 botol plastik, 1 kaleng</small></div><span class="pt">+15</span></li>
-          <li><div class="b"><b>GKU Telkom University</b><small class="mono">05 Sep 2026 · 10.05 WIB</small><small>3 botol plastik</small></div><span class="pt">+15</span></li>
-          <li><div class="b"><b>FIT Telkom University</b><small class="mono">02 Sep 2026 · 16.40 WIB</small><small>2 kaleng</small></div><span class="pt">+10</span></li>
+        <ul class="list hist" id="full-history-list">
+          <li><div class="b"><b>Belum ada riwayat setoran</b><small>Riwayat transaksi klaim poin Anda akan tampil di sini.</small></div></li>
         </ul>
       </section>
     </main>
@@ -89,9 +109,8 @@
     <main class="view narrow" id="v-notif" role="tabpanel" hidden>
       <header><h1>Notifikasi</h1><p>Kapasitas unit RVM</p></header>
       <section class="card">
-        <ul class="list note">
-          <li><span class="d bad"></span><div><b>RVM Tuch penuh</b><p>Kapasitas plastik mencapai 91%. Gunakan RVM FIT atau GKU.</p></div><time>10 mnt</time></li>
-          <li><span class="d"></span><div><b>RVM FIT kosong dan siap digunakan</b><p>Petugas sudah mengosongkan tempat sampah RVM FIT.</p></div><time>1 jam</time></li>
+        <ul class="list note" id="notif-list">
+          <li><span class="d"></span><div><b>RVM FIT siap digunakan</b><p>Memuat status kapasitas unit RVM secara langsung...</p></div><time>Baru saja</time></li>
         </ul>
       </section>
     </main>
